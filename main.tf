@@ -67,3 +67,51 @@ resource "aws_iam_role_policy" "ecr_push" {
   role   = aws_iam_role.github_actions.id
   policy = data.aws_iam_policy_document.ecr_push.json
 }
+
+# ---------- Stage 3: permission to deploy to ECS ----------
+
+# Reads the account ID of the current credentials (no hard-coding)
+data "aws_caller_identity" "current" {}
+
+locals {
+  account_id  = data.aws_caller_identity.current.account_id
+  ecs_cluster = "cloudlab-ecs-cluster"
+  ecs_service = "cloudlab-ecs-api"
+}
+
+data "aws_iam_policy_document" "ecs_deploy" {
+  # These two actions cannot be limited to one resource (AWS rule), so "*"
+  statement {
+    sid       = "TaskDefinitions"
+    actions   = ["ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition"]
+    resources = ["*"]
+  }
+
+  # Update and read ONLY my one service
+  statement {
+    sid       = "UpdateOnlyMyService"
+    actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
+    resources = ["arn:aws:ecs:${var.aws_region}:${local.account_id}:service/${local.ecs_cluster}/${local.ecs_service}"]
+  }
+
+  # Allow handing ONLY the two ECS roles, and ONLY to ECS tasks
+  statement {
+    sid     = "PassOnlyEcsRoles"
+    actions = ["iam:PassRole"]
+    resources = [
+      "arn:aws:iam::${local.account_id}:role/cloudlab-ecs-execution-role",
+      "arn:aws:iam::${local.account_id}:role/cloudlab-ecs-task-role"
+    ]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_deploy" {
+  name   = "ecs-deploy"
+  role   = aws_iam_role.github_actions.id
+  policy = data.aws_iam_policy_document.ecs_deploy.json
+}
