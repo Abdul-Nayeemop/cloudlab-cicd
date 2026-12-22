@@ -4,9 +4,9 @@ variable "aws_region" {
 }
 
 variable "github_repo" {
-  description = "GitHub repo allowed to assume the role (owner/name)"
+  description = "GitHub repo allowed to assume the role, in the OIDC subject format owner@ownerId/repo@repoId"
   type        = string
-  default     = "Abdul-Nayeemop/aws-cloud-lab"
+  default     = "Abdul-Nayeemop@223870192/aws-cloud-lab@1474431841"
 }
 
 variable "ecr_repo_name" {
