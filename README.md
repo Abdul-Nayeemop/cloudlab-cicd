@@ -118,3 +118,5 @@ steps:
 ---
 
 **Author:** Abdul Nayeem · AWS Certified Solutions Architect – Associate · [LinkedIn](https://linkedin.com/in/abdul-nayeem-240a452a6)
+
+Last updated: December 2026
